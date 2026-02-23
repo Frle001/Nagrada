@@ -33,7 +33,7 @@ func Register(c *gin.Context) {
 
 	user := models.User{
 		Email:    input.Email,
-		Password: hashedPassword,
+		Password: &hashedPassword,
 		Role:     input.Role,
 	}
 
@@ -42,7 +42,7 @@ func Register(c *gin.Context) {
 		return
 	}
 
-	token, err := utils.GenerateJWT(int(user.ID), user.Role)
+	token, err := utils.GenerateJWT(int(user.ID), user.Role, user.ProfileCompleted)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Token generation failed"})
 		return
@@ -74,16 +74,17 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	if !utils.CheckPassword(input.Password, user.Password) {
+	if user.Password == nil || !utils.CheckPassword(input.Password, *user.Password){
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid credentials"})
 		return
 	}
 
-	token, err := utils.GenerateJWT(int(user.ID), user.Role)
+	token, err := utils.GenerateJWT(int(user.ID), user.Role, user.ProfileCompleted)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Token generation failed"})
 		return
 	}
+
 
 	c.JSON(http.StatusOK, gin.H{
 		"token": token,
